@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RezkaPlus
 // @namespace    https://www.youtube.com/watch?v=dQw4w9WgXcQ
-// @version      1.2.1
+// @version      1.3.0
 // @description  Встраивает плеер Kinobox напрямую (зеркала через kinopoisk.film, с опциональным прокси) на Rezka
 // @author       Cheba
 // @match        *://*.hdrezka.ag/*
@@ -10,12 +10,6 @@
 // @match        *://*.hdrezka.la/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
-// @connect      kinopoisk.film
-// @connect      fbfind.online
-// @connect      kinokino.red
-// @connect      brogiro.lol
-// @connect      akter-black.com
-// @connect      fbcdnplayer.com
 // @connect      *
 // @run-at       document-start
 // ==/UserScript==
@@ -577,6 +571,33 @@
     })();`;
     };
 
+    const AD_GARBAGE_SELECTOR = [
+        '[class*="banner" i]',
+        '[id*="banner" i]',
+        '[class*="promo" i]',
+        '[id*="promo" i]',
+        '[class*="advert" i]',
+        '[id*="advert" i]',
+        '[class*="rekla" i]',
+        '[id*="rekla" i]',
+        'iframe[src*="schulist.link"]'
+    ].join(',');
+
+    const buildAdBlockScript = () => `
+  (function() {
+    const SEL = ${safeJsonLiteral(AD_GARBAGE_SELECTOR)};
+    const kill = root => {
+      root.querySelectorAll(SEL).forEach(el => {
+        if (el.matches('.kinobox') || el.closest('.kinobox_menu_button')) return;
+        if (el.querySelector('video, audio')) return;
+        el.remove();
+      });
+    };
+    kill(document);
+    new MutationObserver(ms => ms.forEach(m => kill(m.target.nodeType === 1 ? m.target : document.body)))
+      .observe(document.documentElement, { childList: true, subtree: true });
+  })();`;
+
     const buildKinoboxStandardShell = (id, origin, kinoboxCode, playersPayload) => {
         const apiUrl = `${origin}/api/players`;
         return `<!DOCTYPE html>
@@ -611,6 +632,8 @@
 
   <script>${buildFetchInterceptorScript(apiUrl, '/api/players', playersPayload)}
   <\/script>
+
+  <script>${buildAdBlockScript()}</script>
 
   <script>
     ${safeScriptBody(kinoboxCode)}
@@ -668,6 +691,8 @@
 
   <script>${buildFetchInterceptorScript(apiUrl, '/kinobox/index.php', playersPayload)}
   <\/script>
+
+  <script>${buildAdBlockScript()}</script>
 
   <script>
     ${safeScriptBody(patchedCode)}
@@ -878,9 +903,18 @@
         injectStyle();
         run();
         let observerTimer;
-        const observer = new MutationObserver(() => {
+        const scheduleRun = () => {
             clearTimeout(observerTimer);
             observerTimer = setTimeout(run, OBSERVER_DELAY_MS);
+        };
+        const observer = new MutationObserver(mutations => {
+            for (const mutation of mutations) {
+                const node = mutation.target;
+                if (node === document.body || (node.nodeType === 1 && node.closest('.b-content'))) {
+                    scheduleRun();
+                    return;
+                }
+            }
         });
         observer.observe(document.body, { childList: true, subtree: true });
     };
