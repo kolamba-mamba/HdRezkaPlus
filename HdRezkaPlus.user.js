@@ -1,17 +1,13 @@
 // ==UserScript==
 // @name         RezkaPlus
-// @namespace    https://www.youtube.com/watch?v=dQw4w9WgXcQ
 // @version      1.3.0
 // @description  Встраивает плеер Kinobox напрямую (зеркала через kinopoisk.film, с опциональным прокси) на Rezka
-// @author       Cheba
 // @match        *://*.hdrezka.ag/*
 // @match        *://*.rezka.ag/*
 // @match        *://*.rezka.fi/*
 // @match        *://*.hdrezka.la/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
-// @connect      *
-// @run-at       document-start
 // ==/UserScript==
 
 (function() {
